@@ -34,6 +34,7 @@ namespace Pharmacy
 
                 switch (choice)
                 {
+                    case "1": ShowAllMedicines(); Pause(); break;
                     case "2": AddMedicine(); Pause(); break;
                     case "4": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
@@ -50,6 +51,7 @@ namespace Pharmacy
         static void ShowMenu()
         {
             Console.WriteLine("=== Аптека ===");
+            Console.WriteLine("1 — показати всі записи");
             Console.WriteLine("2 — додати запис");
             Console.WriteLine("4 — довідка");
             Console.WriteLine("0 — вихід");
@@ -79,6 +81,26 @@ namespace Pharmacy
             Console.WriteLine("  bool   чи за рецептом");
             Console.WriteLine();
             Console.WriteLine("Підсумок: ліки, у яких термін придатності спливає за 30 днів.");
+        }
+
+        static void ShowAllMedicines()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",4}  {"Назва",-20}  {"Виробник",-18}{"Форма",6}{"К-сть",7}{"Ціна",10}{"Днів",7}{"Рецепт",8}");
+            PrintLine(84);
+
+            for (int i = 0; i < count; i++)
+            {
+                string mark = byPrescription[i] ? "так" : "ні";
+                Console.WriteLine($"{ids[i],4}  {names[i],-20}  {manufacturers[i],-18}{formIds[i],6}{quantities[i],7}{prices[i],10:F2}{shelfLifeDays[i],7}{mark,8}");
+            }
+
+            Console.WriteLine($"\nЗаписів: {count}.");
         }
 
         static void AddMedicine()
