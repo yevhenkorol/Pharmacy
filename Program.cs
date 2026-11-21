@@ -36,6 +36,7 @@ namespace Pharmacy
                 {
                     case "1": ShowAllMedicines(); Pause(); break;
                     case "2": AddMedicine(); Pause(); break;
+                    case "3": FillSampleData(); Pause(); break;
                     case "4": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
@@ -53,6 +54,7 @@ namespace Pharmacy
             Console.WriteLine("=== Аптека ===");
             Console.WriteLine("1 — показати всі записи");
             Console.WriteLine("2 — додати запис");
+            Console.WriteLine("3 — заповнити тестовими даними");
             Console.WriteLine("4 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
@@ -135,6 +137,42 @@ namespace Pharmacy
             nextId++;
 
             Console.WriteLine($"Додано лікарський засіб №{ids[count - 1]}.");
+        }
+
+        static void FillSampleData()
+        {
+            string[] sampleNames = { "Парацетамол", "Ібупрофен", "Амоксицилін", "Лоратадин", "Амброксол", "Диклофенак" };
+            string[] sampleManufacturers = { "Дарниця", "Фармак", "Артеріум", "Дарниця", "Борщагівський ХФЗ", "Фармак" };
+            int[] sampleFormIds = { 1, 2, 2, 1, 3, 5 };
+            int[] sampleQuantities = { 45, 30, 12, 25, 18, 9 };
+            double[] samplePrices = { 42.50, 96.00, 185.40, 68.20, 112.00, 134.80 };
+            int[] sampleShelfLife = { 180, 25, 14, 320, 30, 240 };
+            bool[] samplePrescription = { false, false, true, false, false, true };
+
+            int added = 0;
+            for (int i = 0; i < sampleNames.Length; i++)
+            {
+                if (count == Capacity)
+                {
+                    Console.WriteLine("Сховище заповнене, додано не всі тестові записи.");
+                    break;
+                }
+
+                ids[count] = nextId;
+                names[count] = sampleNames[i];
+                manufacturers[count] = sampleManufacturers[i];
+                formIds[count] = sampleFormIds[i];
+                quantities[count] = sampleQuantities[i];
+                prices[count] = samplePrices[i];
+                shelfLifeDays[count] = sampleShelfLife[i];
+                byPrescription[count] = samplePrescription[i];
+
+                count++;
+                nextId++;
+                added++;
+            }
+
+            Console.WriteLine($"Додано тестових записів: {added}.");
         }
 
         static void PrintLine(int width)
