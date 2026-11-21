@@ -102,7 +102,28 @@ namespace Pharmacy
                 Console.WriteLine($"{ids[i],4}  {names[i],-20}  {manufacturers[i],-18}{formIds[i],6}{quantities[i],7}{prices[i],10:F2}{shelfLifeDays[i],7}{mark,8}");
             }
 
+            int expiringSoon = CountExpiringSoon(shelfLifeDays, count);
             Console.WriteLine($"\nЗаписів: {count}.");
+            Console.WriteLine($"Термін придатності спливає за 30 днів: {expiringSoon}.");
+        }
+
+        // рахує ліки, у яких термін придатності спливає за 30 днів
+        static int CountExpiringSoon(int[] shelfLife, int recordCount)
+        {
+            if (recordCount <= 0)
+            {
+                return 0;
+            }
+
+            int result = 0;
+            for (int i = 0; i < recordCount; i++)
+            {
+                if (shelfLife[i] <= 30)
+                {
+                    result++;
+                }
+            }
+            return result;
         }
 
         static void AddMedicine()
