@@ -8,7 +8,7 @@ namespace Pharmacy
     {
         const int Capacity = 100;
 
-        // паралельні масиви для зберігання записів сутності "Лікарський засіб"
+        // паралельні масиви
         static int[] ids = new int[Capacity];
         static string[] names = new string[Capacity];
         static string[] manufacturers = new string[Capacity];
@@ -18,8 +18,8 @@ namespace Pharmacy
         static int[] shelfLifeDays = new int[Capacity];
         static bool[] byPrescription = new bool[Capacity];
 
-        static int count = 0;  // кількість заповнених записів
-        static int nextId = 1; // наступний код запису
+        static int count = 0;  // кількість записів
+        static int nextId = 1; // наступний код
 
         static void Main(string[] args)
         {
@@ -36,8 +36,9 @@ namespace Pharmacy
                 {
                     case "1": ShowAllMedicines(); Pause(); break;
                     case "2": AddMedicine(); Pause(); break;
-                    case "3": FillSampleData(); Pause(); break;
-                    case "4": ShowAbout(); Pause(); break;
+                    case "3": SearchMedicines(); Pause(); break;
+                    case "4": FillSampleData(); Pause(); break;
+                    case "5": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -54,8 +55,9 @@ namespace Pharmacy
             Console.WriteLine("=== Аптека ===");
             Console.WriteLine("1 — показати всі записи");
             Console.WriteLine("2 — додати запис");
-            Console.WriteLine("3 — заповнити тестовими даними");
-            Console.WriteLine("4 — довідка");
+            Console.WriteLine("3 — знайти за умовою");
+            Console.WriteLine("4 — заповнити тестовими даними");
+            Console.WriteLine("5 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -63,7 +65,7 @@ namespace Pharmacy
         static void Pause()
         {
             Console.WriteLine("\nНатисніть будь-яку клавішу...");
-            Console.ReadKey(true); // не показувати символ
+            Console.ReadKey(true); // приховати символ
             Console.Clear();
         }
 
@@ -93,13 +95,11 @@ namespace Pharmacy
                 return;
             }
 
-            Console.WriteLine($"{"№",4}  {"Назва",-20}  {"Виробник",-18}{"Форма",6}{"К-сть",7}{"Ціна",10}{"Днів",7}{"Рецепт",8}");
-            PrintLine(84);
+            PrintTableHeader();
 
             for (int i = 0; i < count; i++)
             {
-                string mark = byPrescription[i] ? "так" : "ні";
-                Console.WriteLine($"{ids[i],4}  {names[i],-20}  {manufacturers[i],-18}{formIds[i],6}{quantities[i],7}{prices[i],10:F2}{shelfLifeDays[i],7}{mark,8}");
+                PrintMedicineRow(i);
             }
 
             int expiringSoon = CountExpiringSoon(shelfLifeDays, count);
@@ -107,7 +107,122 @@ namespace Pharmacy
             Console.WriteLine($"Термін придатності спливає за 30 днів: {expiringSoon}.");
         }
 
-        // рахує ліки, у яких термін придатності спливає за 30 днів
+        static void PrintTableHeader()
+        {
+            Console.WriteLine($"{"№",4}  {"Назва",-20}  {"Виробник",-18}{"Форма",6}{"К-сть",7}{"Ціна",10}{"Днів",7}{"Рецепт",8}");
+            PrintLine(84);
+        }
+
+        static void PrintMedicineRow(int index)
+        {
+            string mark = byPrescription[index] ? "так" : "ні";
+            Console.WriteLine($"{ids[index],4}  {names[index],-20}  {manufacturers[index],-18}{formIds[index],6}{quantities[index],7}{prices[index],10:F2}{shelfLifeDays[index],7}{mark,8}");
+        }
+
+        // індекс за кодом (-1)
+        static int FindIndexById(int[] recordIds, int recordCount, int id)
+        {
+            for (int i = 0; i < recordCount; i++)
+            {
+                if (recordIds[i] == id)
+                {
+                    return i;
+                }
+            }
+
+            return -1;
+        }
+
+        static void SearchMedicines()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            Console.WriteLine("1 — пошук за частиною назви");
+            Console.WriteLine("2 — пошук за діапазоном ціни");
+            int mode = ReadInt("Спосіб пошуку (1-2): ", 1, 2);
+            Console.WriteLine();
+
+            if (mode == 1)
+            {
+                SearchByName();
+            }
+            else
+            {
+                SearchByPriceRange();
+            }
+        }
+
+        // пошук за назвою
+        static void SearchByName()
+        {
+            string query = ReadText("Частина назви: ");
+            Console.WriteLine();
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (names[i].Contains(query))
+                {
+                    if (found == 0)
+                    {
+                        PrintTableHeader();
+                    }
+                    PrintMedicineRow(i);
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine("Записів за запитом не знайдено.");
+                return;
+            }
+
+            Console.WriteLine($"\nЗнайдено записів: {found}.");
+        }
+
+        // пошук за ціною
+        static void SearchByPriceRange()
+        {
+            double from = ReadDouble("Ціна від, грн: ", 0.01, 100000);
+            double to = ReadDouble("Ціна до, грн: ", 0.01, 100000);
+
+            if (from > to)
+            {
+                Console.WriteLine("Помилка: нижня межа не може бути більшою за верхню.");
+                return;
+            }
+
+            Console.WriteLine();
+
+            int found = 0;
+            for (int i = 0; i < count; i++)
+            {
+                if (prices[i] >= from && prices[i] <= to)
+                {
+                    if (found == 0)
+                    {
+                        PrintTableHeader();
+                    }
+                    PrintMedicineRow(i);
+                    found++;
+                }
+            }
+
+            if (found == 0)
+            {
+                Console.WriteLine("Записів у вказаному діапазоні не знайдено.");
+                return;
+            }
+
+            Console.WriteLine($"\nЗнайдено записів: {found}.");
+        }
+
+        // термін <= 30 днів
         static int CountExpiringSoon(int[] shelfLife, int recordCount)
         {
             if (recordCount <= 0)
@@ -128,14 +243,14 @@ namespace Pharmacy
 
         static void AddMedicine()
         {
-            // перевірка на заповненість до введення даних
+            // перевірка переповнення
             if (count == Capacity)
             {
                 Console.WriteLine("Сховище заповнене, видаліть щось зайве.");
                 return;
             }
 
-            // спершу збираємо всі поля у локальні змінні
+            // збір у локальні змінні
             string name = ReadText("Назва: ");
             string manufacturer = ReadText("Виробник: ");
             int formId = ReadInt("Код форми випуску (1-6): ", 1, 6);
@@ -144,7 +259,7 @@ namespace Pharmacy
             int shelfLife = ReadInt("Термін придатності, днів: ", 1, 3650);
             bool prescription = ReadBool("За рецептом (так/ні): ");
 
-            // записуємо значення в усі масиви під одним індексом
+            // запис в усі масиви
             ids[count] = nextId;
             names[count] = name;
             manufacturers[count] = manufacturer;
@@ -201,7 +316,7 @@ namespace Pharmacy
             Console.WriteLine(new string('-', width));
         }
 
-        // повторює запит, доки рядок порожній
+        // непорожній рядок
         static string ReadText(string prompt)
         {
             while (true)
@@ -218,7 +333,7 @@ namespace Pharmacy
             }
         }
 
-        // приймає "так" або "ні" без урахування регістру
+        // так або ні
         static bool ReadBool(string prompt)
         {
             while (true)
@@ -238,7 +353,7 @@ namespace Pharmacy
             }
         }
 
-        // повторює запит, доки число не в межах
+        // дійсне в межах
         static double ReadDouble(string prompt, double min, double max)
         {
             while (true)
@@ -246,7 +361,7 @@ namespace Pharmacy
                 Console.Write(prompt);
                 string text = Console.ReadLine();
 
-                // приймаємо і кому, і крапку як десятковий роздільник
+                // кома або крапка
                 if (!double.TryParse((text ?? "").Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
                 {
                     Console.WriteLine("Помилка: це не число. Спробуйте ще раз.");
@@ -261,7 +376,7 @@ namespace Pharmacy
             }
         }
 
-        // повторює запит, доки число не в межах
+        // ціле в межах
         static int ReadInt(string prompt, int min, int max)
         {
             while (true)
