@@ -37,8 +37,9 @@ namespace Pharmacy
                     case "1": ShowAllMedicines(); Pause(); break;
                     case "2": AddMedicine(); Pause(); break;
                     case "3": SearchMedicines(); Pause(); break;
-                    case "4": FillSampleData(); Pause(); break;
-                    case "5": ShowAbout(); Pause(); break;
+                    case "4": EditMedicine(); Pause(); break;
+                    case "5": FillSampleData(); Pause(); break;
+                    case "6": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -56,8 +57,9 @@ namespace Pharmacy
             Console.WriteLine("1 — показати всі записи");
             Console.WriteLine("2 — додати запис");
             Console.WriteLine("3 — знайти за умовою");
-            Console.WriteLine("4 — заповнити тестовими даними");
-            Console.WriteLine("5 — довідка");
+            Console.WriteLine("4 — змінити запис");
+            Console.WriteLine("5 — заповнити тестовими даними");
+            Console.WriteLine("6 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -220,6 +222,46 @@ namespace Pharmacy
             }
 
             Console.WriteLine($"\nЗнайдено записів: {found}.");
+        }
+
+        // зміна запису
+        static void EditMedicine()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Номер запису для зміни: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, count, id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису №{id} немає.");
+                return;
+            }
+
+            Console.WriteLine("Порожній Enter лишає поточне значення без змін.");
+
+            // код не змінюється
+            string name = ReadTextOrKeep("Назва", names[index]);
+            string manufacturer = ReadTextOrKeep("Виробник", manufacturers[index]);
+            int formId = ReadIntOrKeep("Код форми випуску (1-6)", formIds[index], 1, 6);
+            int quantity = ReadIntOrKeep("Кількість", quantities[index], 0, 100000);
+            double price = ReadDoubleOrKeep("Ціна, грн", prices[index], 0.01, 100000);
+            int shelfLife = ReadIntOrKeep("Термін придатності, днів", shelfLifeDays[index], 1, 3650);
+            bool prescription = ReadBoolOrKeep("За рецептом (так/ні)", byPrescription[index]);
+
+            names[index] = name;
+            manufacturers[index] = manufacturer;
+            formIds[index] = formId;
+            quantities[index] = quantity;
+            prices[index] = price;
+            shelfLifeDays[index] = shelfLife;
+            byPrescription[index] = prescription;
+
+            Console.WriteLine($"Запис №{id} оновлено.");
         }
 
         // термін <= 30 днів
@@ -395,6 +437,91 @@ namespace Pharmacy
                     continue;
                 }
                 return value;
+            }
+        }
+
+        // текст або Enter
+        static string ReadTextOrKeep(string label, string current)
+        {
+            Console.Write($"{label} [{current}]: ");
+            string text = (Console.ReadLine() ?? "").Trim();
+            return text.Length > 0 ? text : current;
+        }
+
+        // ціле або Enter
+        static int ReadIntOrKeep(string label, int current, int min, int max)
+        {
+            while (true)
+            {
+                Console.Write($"{label} [{current}]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (!int.TryParse(text, out int value))
+                {
+                    Console.WriteLine("Помилка: це не ціле число. Спробуйте ще раз.");
+                    continue;
+                }
+                if (value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути від {min} до {max}. Спробуйте ще раз.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        // дійсне або Enter
+        static double ReadDoubleOrKeep(string label, double current, double min, double max)
+        {
+            while (true)
+            {
+                Console.Write($"{label} [{current:F2}]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (!double.TryParse(text.Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double value))
+                {
+                    Console.WriteLine("Помилка: це не число. Спробуйте ще раз.");
+                    continue;
+                }
+                if (double.IsNaN(value) || value < min || value > max)
+                {
+                    Console.WriteLine($"Помилка: число має бути від {min} до {max}. Спробуйте ще раз.");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        // так/ні або Enter
+        static bool ReadBoolOrKeep(string label, bool current)
+        {
+            string currentMark = current ? "так" : "ні";
+            while (true)
+            {
+                Console.Write($"{label} [{currentMark}]: ");
+                string text = (Console.ReadLine() ?? "").Trim().ToLower();
+
+                if (text.Length == 0)
+                {
+                    return current;
+                }
+                if (text == "так")
+                {
+                    return true;
+                }
+                if (text == "ні")
+                {
+                    return false;
+                }
+                Console.WriteLine("Помилка: введіть \"так\" або \"ні\". Спробуйте ще раз.");
             }
         }
     }
