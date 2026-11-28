@@ -38,8 +38,9 @@ namespace Pharmacy
                     case "2": AddMedicine(); Pause(); break;
                     case "3": SearchMedicines(); Pause(); break;
                     case "4": EditMedicine(); Pause(); break;
-                    case "5": FillSampleData(); Pause(); break;
-                    case "6": ShowAbout(); Pause(); break;
+                    case "5": DeleteMedicine(ref count); Pause(); break;
+                    case "6": FillSampleData(); Pause(); break;
+                    case "7": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -58,8 +59,9 @@ namespace Pharmacy
             Console.WriteLine("2 — додати запис");
             Console.WriteLine("3 — знайти за умовою");
             Console.WriteLine("4 — змінити запис");
-            Console.WriteLine("5 — заповнити тестовими даними");
-            Console.WriteLine("6 — довідка");
+            Console.WriteLine("5 — видалити запис");
+            Console.WriteLine("6 — заповнити тестовими даними");
+            Console.WriteLine("7 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -262,6 +264,48 @@ namespace Pharmacy
             byPrescription[index] = prescription;
 
             Console.WriteLine($"Запис №{id} оновлено.");
+        }
+
+        // видалення зі зсувом
+        static void DeleteMedicine(ref int recordCount)
+        {
+            if (recordCount == 0)
+            {
+                Console.WriteLine("Сховище порожнє.");
+                return;
+            }
+
+            int id = ReadInt("Номер запису для видалення: ", 1, int.MaxValue);
+            int index = FindIndexById(ids, recordCount, id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Запису №{id} немає.");
+                return;
+            }
+
+            Console.Write($"Видалити запис №{id} ({names[index]})? (так/ні): ");
+            if ((Console.ReadLine() ?? "").Trim().ToLower() != "так")
+            {
+                Console.WriteLine("Скасовано.");
+                return;
+            }
+
+            // зсув вліво
+            for (int i = index; i < recordCount - 1; i++)
+            {
+                ids[i] = ids[i + 1];
+                names[i] = names[i + 1];
+                manufacturers[i] = manufacturers[i + 1];
+                formIds[i] = formIds[i + 1];
+                quantities[i] = quantities[i + 1];
+                prices[i] = prices[i + 1];
+                shelfLifeDays[i] = shelfLifeDays[i + 1];
+                byPrescription[i] = byPrescription[i + 1];
+            }
+
+            recordCount--;
+            Console.WriteLine($"Запис №{id} видалено. Лишилося записів: {recordCount}.");
         }
 
         // термін <= 30 днів
