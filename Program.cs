@@ -39,8 +39,9 @@ namespace Pharmacy
                     case "3": SearchMedicines(); Pause(); break;
                     case "4": EditMedicine(); Pause(); break;
                     case "5": DeleteMedicine(ref count); Pause(); break;
-                    case "6": FillSampleData(); Pause(); break;
-                    case "7": ShowAbout(); Pause(); break;
+                    case "6": ShowSummary(); Pause(); break;
+                    case "7": FillSampleData(); Pause(); break;
+                    case "8": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -60,8 +61,9 @@ namespace Pharmacy
             Console.WriteLine("3 — знайти за умовою");
             Console.WriteLine("4 — змінити запис");
             Console.WriteLine("5 — видалити запис");
-            Console.WriteLine("6 — заповнити тестовими даними");
-            Console.WriteLine("7 — довідка");
+            Console.WriteLine("6 — підсумки");
+            Console.WriteLine("7 — заповнити тестовими даними");
+            Console.WriteLine("8 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -306,6 +308,91 @@ namespace Pharmacy
 
             recordCount--;
             Console.WriteLine($"Запис №{id} видалено. Лишилося записів: {recordCount}.");
+        }
+
+        static void ShowSummary()
+        {
+            if (count == 0)
+            {
+                Console.WriteLine("Сховище порожнє. Немає даних для підсумків.");
+                return;
+            }
+
+            CalculateSummary(
+                ids,
+                prices,
+                shelfLifeDays,
+                count,
+                out int expiringSoon,
+                out double minPrice,
+                out int minPriceId,
+                out double maxPrice,
+                out int maxPriceId,
+                out double avgPrice);
+
+            Console.WriteLine("Підсумки сховища");
+            PrintLine(46);
+            Console.WriteLine($"Кількість записів: {count}");
+            Console.WriteLine($"Термін придатності спливає за 30 днів: {expiringSoon}");
+            Console.WriteLine($"Максимальна ціна: {maxPrice:F2} грн (запис №{maxPriceId})");
+            Console.WriteLine($"Мінімальна ціна:  {minPrice:F2} грн (запис №{minPriceId})");
+            Console.WriteLine($"Середня ціна:     {avgPrice:F2} грн");
+        }
+
+        // підсумки за 1 прохід
+        static void CalculateSummary(
+            int[] recordIds,
+            double[] itemPrices,
+            int[] shelfLife,
+            int recordCount,
+            out int expiringSoon,
+            out double minPrice,
+            out int minPriceId,
+            out double maxPrice,
+            out int maxPriceId,
+            out double avgPrice)
+        {
+            expiringSoon = 0;
+            if (recordCount <= 0)
+            {
+                minPrice = 0;
+                minPriceId = 0;
+                maxPrice = 0;
+                maxPriceId = 0;
+                avgPrice = 0;
+                return;
+            }
+
+            // старт із [0]
+            minPrice = itemPrices[0];
+            minPriceId = recordIds[0];
+            maxPrice = itemPrices[0];
+            maxPriceId = recordIds[0];
+            double sum = 0;
+
+            for (int i = 0; i < recordCount; i++)
+            {
+                if (shelfLife[i] <= 30)
+                {
+                    expiringSoon++;
+                }
+
+                double price = itemPrices[i];
+                sum += price;
+
+                if (price < minPrice)
+                {
+                    minPrice = price;
+                    minPriceId = recordIds[i];
+                }
+                if (price > maxPrice)
+                {
+                    maxPrice = price;
+                    maxPriceId = recordIds[i];
+                }
+            }
+
+            avgPrice = sum / recordCount;
         }
 
         // термін <= 30 днів
