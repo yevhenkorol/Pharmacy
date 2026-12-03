@@ -21,6 +21,16 @@ namespace Pharmacy
         static int count = 0;  // кількість записів
         static int nextId = 1; // наступний код
 
+        const int FormCapacity = 20;
+
+        // довідник форм випуску
+        static int[] formRefIds = new int[FormCapacity];
+        static string[] formRefNames = new string[FormCapacity];
+        static bool[] formRefActive = new bool[FormCapacity];
+
+        static int formRefCount = 0;  // кількість форм
+        static int nextFormRefId = 1; // наступний код форми
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -40,8 +50,9 @@ namespace Pharmacy
                     case "4": EditMedicine(); Pause(); break;
                     case "5": DeleteMedicine(ref count); Pause(); break;
                     case "6": ShowSummary(); Pause(); break;
-                    case "7": FillSampleData(); Pause(); break;
-                    case "8": ShowAbout(); Pause(); break;
+                    case "7": ManageForms(); Pause(); break;
+                    case "8": FillSampleData(); Pause(); break;
+                    case "9": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -62,8 +73,9 @@ namespace Pharmacy
             Console.WriteLine("4 — змінити запис");
             Console.WriteLine("5 — видалити запис");
             Console.WriteLine("6 — підсумки");
-            Console.WriteLine("7 — заповнити тестовими даними");
-            Console.WriteLine("8 — довідка");
+            Console.WriteLine("7 — довідник форм випуску");
+            Console.WriteLine("8 — заповнити тестовими даними");
+            Console.WriteLine("9 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -482,6 +494,140 @@ namespace Pharmacy
             }
 
             Console.WriteLine($"Додано тестових записів: {added}.");
+        }
+
+        // підменю довідника форм
+        static void ManageForms()
+        {
+            Console.WriteLine("=== Довідник форм випуску ===");
+            Console.WriteLine("1 — показати всі форми");
+            Console.WriteLine("2 — додати форму");
+            Console.WriteLine("3 — вимкнути форму");
+            int action = ReadInt("Ваш вибір (1-3): ", 1, 3);
+            Console.WriteLine();
+
+            if (action == 1) ShowAllForms();
+            else if (action == 2) AddForm();
+            else DisableForm();
+        }
+
+        // перегляд усіх позицій довідника
+        static void ShowAllForms()
+        {
+            if (formRefCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+
+            Console.WriteLine($"{"№",4}  {"Форма випуску",-20}{"Активна",9}");
+            PrintLine(35);
+
+            for (int i = 0; i < formRefCount; i++)
+            {
+                string activeMark = formRefActive[i] ? "так" : "ні";
+                Console.WriteLine($"{formRefIds[i],4}  {formRefNames[i],-20}{activeMark,9}");
+            }
+
+            Console.WriteLine($"\nПозицій у довіднику: {formRefCount}.");
+        }
+
+        // додавання позиції з унікальною назвою
+        static void AddForm()
+        {
+            if (formRefCount == FormCapacity)
+            {
+                Console.WriteLine("Довідник заповнений.");
+                return;
+            }
+
+            string name = ReadText("Назва форми випуску: ");
+
+            for (int i = 0; i < formRefCount; i++)
+            {
+                if (formRefNames[i].ToLower() == name.ToLower())
+                {
+                    Console.WriteLine("Така форма випуску вже є.");
+                    return;
+                }
+            }
+
+            formRefIds[formRefCount] = nextFormRefId;
+            formRefNames[formRefCount] = name;
+            formRefActive[formRefCount] = true;
+
+            formRefCount++;
+            nextFormRefId++;
+
+            Console.WriteLine($"Додано форму №{formRefIds[formRefCount - 1]} ({name}).");
+        }
+
+        // вимкнення позиції без видалення
+        static void DisableForm()
+        {
+            if (formRefCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+
+            ShowAllForms();
+            Console.WriteLine();
+
+            int id = ReadInt("Код форми для вимкнення: ", 1, int.MaxValue);
+            int index = FormIndexById(id);
+
+            if (index == -1)
+            {
+                Console.WriteLine($"Форми №{id} немає.");
+                return;
+            }
+
+            if (!formRefActive[index])
+            {
+                Console.WriteLine($"Форма «{formRefNames[index]}» вже вимкнена.");
+                return;
+            }
+
+            formRefActive[index] = false;
+            Console.WriteLine($"Форму №{id} ({formRefNames[index]}) вимкнено.");
+        }
+
+        // індекс форми за кодом (-1)
+        static int FormIndexById(int id)
+        {
+            for (int i = 0; i < formRefCount; i++)
+            {
+                if (formRefIds[i] == id)
+                {
+                    return i;
+                }
+            }
+            return -1;
+        }
+
+        // назва форми за кодом
+        static string FormName(int id)
+        {
+            int index = FormIndexById(id);
+            if (index >= 0)
+            {
+                return formRefNames[index];
+            }
+            return "(невідома)";
+        }
+
+        // чи є хоча б одна активна форма
+        static bool HasActiveForms()
+        {
+            for (int i = 0; i < formRefCount; i++)
+            {
+                if (formRefActive[i])
+                {
+                    return true;
+                }
+            }
+            return false;
         }
 
         static void PrintLine(int width)
