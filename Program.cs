@@ -127,14 +127,14 @@ namespace Pharmacy
 
         static void PrintTableHeader()
         {
-            Console.WriteLine($"{"№",4}  {"Назва",-20}  {"Виробник",-18}{"Форма",6}{"К-сть",7}{"Ціна",10}{"Днів",7}{"Рецепт",8}");
-            PrintLine(84);
+            Console.WriteLine($"{"№",4}  {"Назва",-20}  {"Виробник",-18}  {"Форма",-12}{"К-сть",7}{"Ціна",10}{"Днів",7}{"Рецепт",8}");
+            PrintLine(92);
         }
 
         static void PrintMedicineRow(int index)
         {
             string mark = byPrescription[index] ? "так" : "ні";
-            Console.WriteLine($"{ids[index],4}  {names[index],-20}  {manufacturers[index],-18}{formIds[index],6}{quantities[index],7}{prices[index],10:F2}{shelfLifeDays[index],7}{mark,8}");
+            Console.WriteLine($"{ids[index],4}  {names[index],-20}  {manufacturers[index],-18}  {FormName(formIds[index]),-12}{quantities[index],7}{prices[index],10:F2}{shelfLifeDays[index],7}{mark,8}");
         }
 
         // індекс за кодом (-1)
@@ -263,7 +263,7 @@ namespace Pharmacy
             // код не змінюється
             string name = ReadTextOrKeep("Назва", names[index]);
             string manufacturer = ReadTextOrKeep("Виробник", manufacturers[index]);
-            int formId = ReadIntOrKeep("Код форми випуску (1-6)", formIds[index], 1, 6);
+            int formId = ReadActiveFormIdOrKeep(formIds[index]);
             int quantity = ReadIntOrKeep("Кількість", quantities[index], 0, 100000);
             double price = ReadDoubleOrKeep("Ціна, грн", prices[index], 0.01, 100000);
             int shelfLife = ReadIntOrKeep("Термін придатності, днів", shelfLifeDays[index], 1, 3650);
@@ -435,10 +435,16 @@ namespace Pharmacy
                 return;
             }
 
+            if (!HasActiveForms())
+            {
+                Console.WriteLine("У довіднику немає активних форм випуску. Спочатку додайте форму.");
+                return;
+            }
+
             // збір у локальні змінні
             string name = ReadText("Назва: ");
             string manufacturer = ReadText("Виробник: ");
-            int formId = ReadInt("Код форми випуску (1-6): ", 1, 6);
+            int formId = ReadActiveFormId();
             int quantity = ReadInt("Кількість: ", 0, 100000);
             double price = ReadDouble("Ціна, грн: ", 0.01, 100000);
             int shelfLife = ReadInt("Термін придатності, днів: ", 1, 3650);
@@ -462,6 +468,20 @@ namespace Pharmacy
 
         static void FillSampleData()
         {
+            // заповнюємо довідник, якщо порожній
+            if (formRefCount == 0)
+            {
+                string[] sampleForms = { "Таблетки", "Капсули", "Сироп", "Краплі", "Мазь", "Порошок" };
+                for (int i = 0; i < sampleForms.Length; i++)
+                {
+                    formRefIds[formRefCount] = nextFormRefId;
+                    formRefNames[formRefCount] = sampleForms[i];
+                    formRefActive[formRefCount] = true;
+                    formRefCount++;
+                    nextFormRefId++;
+                }
+            }
+
             string[] sampleNames = { "Парацетамол", "Ібупрофен", "Амоксицилін", "Лоратадин", "Амброксол", "Диклофенак" };
             string[] sampleManufacturers = { "Дарниця", "Фармак", "Артеріум", "Дарниця", "Борщагівський ХФЗ", "Фармак" };
             int[] sampleFormIds = { 1, 2, 2, 1, 3, 5 };
@@ -628,6 +648,79 @@ namespace Pharmacy
                 }
             }
             return false;
+        }
+
+        // вивід активних форм
+        static void PrintActiveForms()
+        {
+            Console.WriteLine("Доступні форми випуску:");
+            for (int i = 0; i < formRefCount; i++)
+            {
+                if (formRefActive[i])
+                {
+                    Console.WriteLine($"  {formRefIds[i]} — {formRefNames[i]}");
+                }
+            }
+        }
+
+        // вибір активної форми з перевіркою
+        static int ReadActiveFormId()
+        {
+            PrintActiveForms();
+            while (true)
+            {
+                int id = ReadInt("Код форми випуску: ", 1, int.MaxValue);
+                int index = FormIndexById(id);
+
+                if (index == -1)
+                {
+                    Console.WriteLine("Помилка: форми з таким кодом немає.");
+                    continue;
+                }
+                if (!formRefActive[index])
+                {
+                    Console.WriteLine("Помилка: цю форму вимкнено.");
+                    continue;
+                }
+                return id;
+            }
+        }
+
+        // зміна форми або Enter
+        static int ReadActiveFormIdOrKeep(int currentId)
+        {
+            if (HasActiveForms())
+            {
+                PrintActiveForms();
+            }
+
+            while (true)
+            {
+                Console.Write($"Код форми випуску [{currentId} — {FormName(currentId)}]: ");
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length == 0)
+                {
+                    return currentId;
+                }
+                if (!int.TryParse(text, out int id))
+                {
+                    Console.WriteLine("Помилка: це не ціле число. Спробуйте ще раз.");
+                    continue;
+                }
+                int index = FormIndexById(id);
+                if (index == -1)
+                {
+                    Console.WriteLine("Помилка: форми з таким кодом немає.");
+                    continue;
+                }
+                if (!formRefActive[index])
+                {
+                    Console.WriteLine("Помилка: цю форму вимкнено.");
+                    continue;
+                }
+                return id;
+            }
         }
 
         static void PrintLine(int width)
