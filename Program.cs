@@ -324,10 +324,10 @@ namespace Pharmacy
             Console.WriteLine($"Запис №{id} видалено. Лишилося записів: {recordCount}.");
         }
 
-        // заповнення 2D-сітки: форми x рецептурність
-        static int[,] BuildPivotGrid()
+        // 2D-сітка: форми x рецептурність (кількість або сума цін)
+        static double[,] BuildPivotGrid(bool sumByPrice)
         {
-            int[,] grid = new int[formRefCount, 2];
+            double[,] grid = new double[formRefCount, 2];
 
             for (int k = 0; k < count; k++)
             {
@@ -336,14 +336,14 @@ namespace Pharmacy
 
                 if (row >= 0)
                 {
-                    grid[row, col]++;
+                    grid[row, col] += sumByPrice ? prices[k] : 1;
                 }
             }
 
             return grid;
         }
 
-        // вивід зведеної таблиці
+        // вивід зведеної таблиці з підсумками по краях
         static void ShowPivotTable()
         {
             if (formRefCount == 0)
@@ -357,23 +357,59 @@ namespace Pharmacy
                 return;
             }
 
-            int[,] grid = BuildPivotGrid();
+            Console.WriteLine("1 — кількість записів");
+            Console.WriteLine("2 — сума цін, грн");
+            int mode = ReadInt("Режим зведеної таблиці (1-2): ", 1, 2);
+            Console.WriteLine();
+
+            bool sumByPrice = mode == 2;
+            double[,] grid = BuildPivotGrid(sumByPrice);
+            PrintPivotTable(grid, sumByPrice);
+        }
+
+        // друк 2D-сітки, підсумків і перевірки рівності
+        static void PrintPivotTable(double[,] grid, bool sumByPrice)
+        {
             int rows = grid.GetLength(0);
             int cols = grid.GetLength(1);
+            string fmt = sumByPrice ? "F2" : "F0";
 
-            Console.WriteLine("Зведена таблиця: кількість записів");
-            Console.WriteLine($"{"Форма випуску",-16}{"Без рецепта",14}{"За рецептом",14}");
-            PrintLine(44);
+            Console.WriteLine(sumByPrice
+                ? "Зведена таблиця: сума цін, грн"
+                : "Зведена таблиця: кількість записів");
+            Console.WriteLine($"{"Форма випуску",-16}{"Без рецепта",14}{"За рецептом",14}{"Разом",12}");
+            PrintLine(56);
+
+            double[] colTotals = new double[cols];
+            double grandTotal = 0;
 
             for (int i = 0; i < rows; i++)
             {
+                double rowTotal = 0; // свій для кожного рядка
                 Console.Write($"{formRefNames[i],-16}");
                 for (int j = 0; j < cols; j++)
                 {
-                    Console.Write($"{grid[i, j],14}");
+                    double val = grid[i, j];
+                    Console.Write($"{val.ToString(fmt),14}");
+                    rowTotal += val;
+                    colTotals[j] += val;
                 }
-                Console.WriteLine();
+                Console.WriteLine($"{rowTotal.ToString(fmt),12}");
+                grandTotal += rowTotal;
             }
+
+            PrintLine(56);
+            Console.Write($"{"Разом",-16}");
+            double colSum = 0;
+            for (int j = 0; j < cols; j++)
+            {
+                Console.Write($"{colTotals[j].ToString(fmt),14}");
+                colSum += colTotals[j];
+            }
+            Console.WriteLine($"{grandTotal.ToString(fmt),12}");
+
+            bool match = Math.Abs(grandTotal - colSum) < 1e-6;
+            Console.WriteLine($"\nПеревірка: сума рядків = {grandTotal.ToString(fmt)}, сума стовпців = {colSum.ToString(fmt)} ({(match ? "збігаються" : "розбіжність")}).");
         }
 
         static void ShowSummary()
