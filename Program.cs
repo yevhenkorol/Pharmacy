@@ -49,10 +49,11 @@ namespace Pharmacy
                     case "3": SearchMedicines(); Pause(); break;
                     case "4": EditMedicine(); Pause(); break;
                     case "5": DeleteMedicine(ref count); Pause(); break;
-                    case "6": ShowSummary(); Pause(); break;
+                    case "6": ShowPivotTable(); Pause(); break;
                     case "7": ManageForms(); Pause(); break;
-                    case "8": FillSampleData(); Pause(); break;
-                    case "9": ShowAbout(); Pause(); break;
+                    case "8": ShowSummary(); Pause(); break;
+                    case "9": FillSampleData(); Pause(); break;
+                    case "10": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -72,10 +73,11 @@ namespace Pharmacy
             Console.WriteLine("3 — знайти за умовою");
             Console.WriteLine("4 — змінити запис");
             Console.WriteLine("5 — видалити запис");
-            Console.WriteLine("6 — підсумки");
+            Console.WriteLine("6 — зведена таблиця");
             Console.WriteLine("7 — довідник форм випуску");
-            Console.WriteLine("8 — заповнити тестовими даними");
-            Console.WriteLine("9 — довідка");
+            Console.WriteLine("8 — підсумки");
+            Console.WriteLine("9 — заповнити тестовими даними");
+            Console.WriteLine("10 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -320,6 +322,58 @@ namespace Pharmacy
 
             recordCount--;
             Console.WriteLine($"Запис №{id} видалено. Лишилося записів: {recordCount}.");
+        }
+
+        // заповнення 2D-сітки: форми x рецептурність
+        static int[,] BuildPivotGrid()
+        {
+            int[,] grid = new int[formRefCount, 2];
+
+            for (int k = 0; k < count; k++)
+            {
+                int row = FormIndexById(formIds[k]);
+                int col = byPrescription[k] ? 1 : 0;
+
+                if (row >= 0)
+                {
+                    grid[row, col]++;
+                }
+            }
+
+            return grid;
+        }
+
+        // вивід зведеної таблиці
+        static void ShowPivotTable()
+        {
+            if (formRefCount == 0)
+            {
+                Console.WriteLine("Довідник порожній.");
+                return;
+            }
+            if (count == 0)
+            {
+                Console.WriteLine("Записів поки немає.");
+                return;
+            }
+
+            int[,] grid = BuildPivotGrid();
+            int rows = grid.GetLength(0);
+            int cols = grid.GetLength(1);
+
+            Console.WriteLine("Зведена таблиця: кількість записів");
+            Console.WriteLine($"{"Форма випуску",-16}{"Без рецепта",14}{"За рецептом",14}");
+            PrintLine(44);
+
+            for (int i = 0; i < rows; i++)
+            {
+                Console.Write($"{formRefNames[i],-16}");
+                for (int j = 0; j < cols; j++)
+                {
+                    Console.Write($"{grid[i, j],14}");
+                }
+                Console.WriteLine();
+            }
         }
 
         static void ShowSummary()
