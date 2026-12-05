@@ -136,7 +136,7 @@ namespace Pharmacy
         static void PrintMedicineRow(int index)
         {
             string mark = byPrescription[index] ? "так" : "ні";
-            Console.WriteLine($"{ids[index],4}  {names[index],-20}  {manufacturers[index],-18}  {FormName(formIds[index]),-12}{quantities[index],7}{prices[index],10:F2}{shelfLifeDays[index],7}{mark,8}");
+            Console.WriteLine($"{ids[index],4}  {Fit(names[index], 20)}  {Fit(manufacturers[index], 18)}  {Fit(FormName(formIds[index]), 12)}{quantities[index],7}{prices[index],10:F2}{shelfLifeDays[index],7}{mark,8}");
         }
 
         // індекс за кодом (-1)
@@ -386,7 +386,7 @@ namespace Pharmacy
             for (int i = 0; i < rows; i++)
             {
                 double rowTotal = 0; // свій для кожного рядка
-                Console.Write($"{formRefNames[i],-16}");
+                Console.Write(Fit(formRefNames[i], 16));
                 for (int j = 0; j < cols; j++)
                 {
                     double val = grid[i, j];
@@ -636,7 +636,7 @@ namespace Pharmacy
             for (int i = 0; i < formRefCount; i++)
             {
                 string activeMark = formRefActive[i] ? "так" : "ні";
-                Console.WriteLine($"{formRefIds[i],4}  {formRefNames[i],-20}{activeMark,9}");
+                Console.WriteLine($"{formRefIds[i],4}  {Fit(formRefNames[i], 20)}{activeMark,9}");
             }
 
             Console.WriteLine($"\nПозицій у довіднику: {formRefCount}.");
@@ -832,6 +832,20 @@ namespace Pharmacy
                 result = result.Replace("  ", " ");
             }
             return result;
+        }
+
+        // обрізання або доповнення до ширини
+        static string Fit(string value, int width)
+        {
+            if (value == null)
+            {
+                value = "";
+            }
+            if (value.Length <= width)
+            {
+                return value.PadRight(width);
+            }
+            return value.Substring(0, width - 1) + "…";
         }
 
         // літери, пробіл, дефіс, апостроф (>= 2)
