@@ -263,8 +263,8 @@ namespace Pharmacy
             Console.WriteLine("Порожній Enter лишає поточне значення без змін.");
 
             // код не змінюється
-            string name = ReadTextOrKeep("Назва", names[index]);
-            string manufacturer = ReadTextOrKeep("Виробник", manufacturers[index]);
+            string name = ReadNameOrKeep("Назва", names[index]);
+            string manufacturer = ReadNameOrKeep("Виробник", manufacturers[index]);
             int formId = ReadActiveFormIdOrKeep(formIds[index]);
             int quantity = ReadIntOrKeep("Кількість", quantities[index], 0, 100000);
             double price = ReadDoubleOrKeep("Ціна, грн", prices[index], 0.01, 100000);
@@ -532,8 +532,8 @@ namespace Pharmacy
             }
 
             // збір у локальні змінні
-            string name = ReadText("Назва: ");
-            string manufacturer = ReadText("Виробник: ");
+            string name = ReadName("Назва: ");
+            string manufacturer = ReadName("Виробник: ");
             int formId = ReadActiveFormId();
             int quantity = ReadInt("Кількість: ", 0, 100000);
             double price = ReadDouble("Ціна, грн: ", 0.01, 100000);
@@ -651,11 +651,11 @@ namespace Pharmacy
                 return;
             }
 
-            string name = ReadText("Назва форми випуску: ");
+            string name = ReadName("Назва форми випуску: ");
 
             for (int i = 0; i < formRefCount; i++)
             {
-                if (formRefNames[i].ToLower() == name.ToLower())
+                if (string.Equals(formRefNames[i], name, StringComparison.OrdinalIgnoreCase))
                 {
                     Console.WriteLine("Така форма випуску вже є.");
                     return;
@@ -818,13 +818,97 @@ namespace Pharmacy
             Console.WriteLine(new string('-', width));
         }
 
+        // краї й подвійні пробіли
+        static string Normalize(string input)
+        {
+            if (input == null)
+            {
+                return "";
+            }
+
+            string result = input.Trim();
+            while (result.Contains("  "))
+            {
+                result = result.Replace("  ", " ");
+            }
+            return result;
+        }
+
+        // літери, пробіл, дефіс, апостроф (>= 2)
+        static bool LooksLikeName(string value)
+        {
+            if (value.Length < 2)
+            {
+                return false;
+            }
+
+            int letters = 0;
+            for (int i = 0; i < value.Length; i++)
+            {
+                char c = value[i];
+                if (char.IsLetter(c))
+                {
+                    letters++;
+                    continue;
+                }
+                if (c != ' ' && c != '-' && c != '\'')
+                {
+                    return false;
+                }
+            }
+            return letters >= 2;
+        }
+
+        // нормалізована назва за змістом
+        static string ReadName(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string value = Normalize(Console.ReadLine());
+
+                if (value.Length == 0)
+                {
+                    Console.WriteLine("Помилка: рядок не може бути порожнім. Спробуйте ще раз.");
+                    continue;
+                }
+                if (!LooksLikeName(value))
+                {
+                    Console.WriteLine("Помилка: потрібні лише літери, пробіл, дефіс або апостроф (мінімум 2 літери).");
+                    continue;
+                }
+                return value;
+            }
+        }
+
+        // зміна назви або Enter
+        static string ReadNameOrKeep(string label, string current)
+        {
+            while (true)
+            {
+                Console.Write($"{label} [{current}]: ");
+                string value = Normalize(Console.ReadLine());
+
+                if (value.Length == 0)
+                {
+                    return current;
+                }
+                if (!LooksLikeName(value))
+                {
+                    Console.WriteLine("Помилка: потрібні лише літери, пробіл, дефіс або апостроф (мінімум 2 літери).");
+                    continue;
+                }
+                return value;
+            }
+        }
+
         // непорожній рядок
         static string ReadText(string prompt)
         {
             while (true)
             {
                 Console.Write(prompt);
-                string text = (Console.ReadLine() ?? "").Trim();
+                string text = Normalize(Console.ReadLine());
 
                 if (text.Length == 0)
                 {
@@ -904,7 +988,7 @@ namespace Pharmacy
         static string ReadTextOrKeep(string label, string current)
         {
             Console.Write($"{label} [{current}]: ");
-            string text = (Console.ReadLine() ?? "").Trim();
+            string text = Normalize(Console.ReadLine());
             return text.Length > 0 ? text : current;
         }
 
