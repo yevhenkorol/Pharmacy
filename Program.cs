@@ -176,16 +176,23 @@ namespace Pharmacy
             }
         }
 
-        // пошук за назвою
+        // пошук за назвою без регістру
         static void SearchByName()
         {
-            string query = ReadText("Частина назви: ");
+            Console.Write("Частина назви: ");
+            string query = Normalize(Console.ReadLine());
             Console.WriteLine();
+
+            if (query.Length == 0)
+            {
+                Console.WriteLine("Нічого шукати.");
+                return;
+            }
 
             int found = 0;
             for (int i = 0; i < count; i++)
             {
-                if (names[i].Contains(query))
+                if (names[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
                 {
                     if (found == 0)
                     {
@@ -198,7 +205,7 @@ namespace Pharmacy
 
             if (found == 0)
             {
-                Console.WriteLine("Записів за запитом не знайдено.");
+                Console.WriteLine($"За запитом «{query}» нічого не знайдено.");
                 return;
             }
 
