@@ -161,14 +161,14 @@ namespace Pharmacy
                 return;
             }
 
-            Console.WriteLine("1 — пошук за частиною назви");
+            Console.WriteLine("1 — пошук за текстом");
             Console.WriteLine("2 — пошук за діапазоном ціни");
             int mode = ReadInt("Спосіб пошуку (1-2): ", 1, 2);
             Console.WriteLine();
 
             if (mode == 1)
             {
-                SearchByName();
+                SearchByText();
             }
             else
             {
@@ -176,10 +176,24 @@ namespace Pharmacy
             }
         }
 
-        // пошук за назвою без регістру
-        static void SearchByName()
+        // перевірка збігу: будь-де або з початку
+        static bool MatchesText(string value, string query, bool startsWithOnly)
         {
-            Console.Write("Частина назви: ");
+            if (startsWithOnly)
+            {
+                return value.StartsWith(query, StringComparison.OrdinalIgnoreCase);
+            }
+            return value.IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0;
+        }
+
+        // пошук за всіма текстовими полями без регістру
+        static void SearchByText()
+        {
+            Console.WriteLine("1 — шукати будь-де в рядку");
+            Console.WriteLine("2 — тільки з початку значення");
+            bool startsWithOnly = ReadInt("Режим пошуку (1-2): ", 1, 2) == 2;
+
+            Console.Write("Запит для пошуку: ");
             string query = Normalize(Console.ReadLine());
             Console.WriteLine();
 
@@ -192,13 +206,30 @@ namespace Pharmacy
             int found = 0;
             for (int i = 0; i < count; i++)
             {
-                if (names[i].IndexOf(query, StringComparison.OrdinalIgnoreCase) >= 0)
+                string formName = FormName(formIds[i]);
+                string matchedFields = "";
+
+                if (MatchesText(names[i], query, startsWithOnly))
+                {
+                    matchedFields = "назва";
+                }
+                if (MatchesText(manufacturers[i], query, startsWithOnly))
+                {
+                    matchedFields = matchedFields.Length > 0 ? matchedFields + ", виробник" : "виробник";
+                }
+                if (MatchesText(formName, query, startsWithOnly))
+                {
+                    matchedFields = matchedFields.Length > 0 ? matchedFields + ", форма" : "форма";
+                }
+
+                if (matchedFields.Length > 0)
                 {
                     if (found == 0)
                     {
-                        PrintTableHeader();
+                        Console.WriteLine($"{"№",4}  {"Назва",-20}  {"Виробник",-18}  {"Форма",-12}{"Ціна",10}  Збіг");
+                        PrintLine(82);
                     }
-                    PrintMedicineRow(i);
+                    Console.WriteLine($"{ids[i],4}  {Fit(names[i], 20)}  {Fit(manufacturers[i], 18)}  {Fit(formName, 12)}{prices[i],10:F2}  {matchedFields}");
                     found++;
                 }
             }
