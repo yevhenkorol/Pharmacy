@@ -31,6 +31,20 @@ namespace Pharmacy
         static int formRefCount = 0;  // кількість форм
         static int nextFormRefId = 1; // наступний код форми
 
+        const int UserCapacity = 50;
+
+        // користувачі застосунку
+        static int[] userIds = new int[UserCapacity];
+        static string[] userLogins = new string[UserCapacity];
+        static int[] userHashes = new int[UserCapacity];
+        static string[] userFullNames = new string[UserCapacity];
+        static string[] userRoles = new string[UserCapacity];
+        static bool[] userActive = new bool[UserCapacity];
+
+        static int userCount = 0;       // кількість користувачів
+        static int nextUserId = 1;      // наступний код користувача
+        static int currentUserIndex = -1; // індекс увійшовшого користувача
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -151,6 +165,36 @@ namespace Pharmacy
             }
 
             Console.WriteLine($"\nСимволів: {symbolCount} (Length: {text.Length}), байтів у UTF-8: {Encoding.UTF8.GetByteCount(text)}.");
+        }
+
+        // відбиток пароля за кодами символів
+        static int PasswordHash(string password)
+        {
+            int hash = 7;
+            for (int i = 0; i < password.Length; i++)
+            {
+                hash = hash * 31 + (int)password[i];
+            }
+            return hash;
+        }
+
+        // створення першого адміністратора для порожнього сховища
+        static void EnsureDefaultAdmin()
+        {
+            if (userCount > 0)
+            {
+                return;
+            }
+
+            userIds[0] = nextUserId;
+            userLogins[0] = "admin";
+            userHashes[0] = PasswordHash("admin123");
+            userFullNames[0] = "Адміністратор";
+            userRoles[0] = "адміністратор";
+            userActive[0] = true;
+
+            userCount = 1;
+            nextUserId++;
         }
 
         static void ShowAllMedicines()
