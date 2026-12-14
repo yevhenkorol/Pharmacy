@@ -49,6 +49,13 @@ namespace Pharmacy
         {
             Console.OutputEncoding = Encoding.UTF8;
 
+            EnsureDefaultAdmin();
+            if (!AuthLoop())
+            {
+                Console.WriteLine("До побачення.");
+                return;
+            }
+
             bool running = true;
             while (running)
             {
@@ -195,6 +202,144 @@ namespace Pharmacy
 
             userCount = 1;
             nextUserId++;
+        }
+
+        // цикл входу або реєстрації до доступу в меню
+        static bool AuthLoop()
+        {
+            while (currentUserIndex == -1)
+            {
+                Console.WriteLine("=== Вхід у систему «Аптека» ===");
+                Console.WriteLine("1 — увійти");
+                Console.WriteLine("2 — зареєструватися");
+                Console.WriteLine("0 — вихід");
+                Console.Write("Ваш вибір: ");
+                string choice = (Console.ReadLine() ?? "").Trim();
+                Console.WriteLine();
+
+                if (choice == "1")
+                {
+                    int idx = Login();
+                    if (idx != -1)
+                    {
+                        currentUserIndex = idx;
+                        Console.WriteLine($"Вітаємо, {userFullNames[idx]} ({userRoles[idx]})!");
+                        Pause();
+                        return true;
+                    }
+                }
+                else if (choice == "2")
+                {
+                    Register();
+                }
+                else if (choice == "0")
+                {
+                    return false;
+                }
+                else
+                {
+                    Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
+                }
+                Console.WriteLine();
+            }
+            return true;
+        }
+
+        // реєстрація з консолі
+        static bool Register()
+        {
+            if (userCount == UserCapacity)
+            {
+                Console.WriteLine("Більше користувачів додати не можна.");
+                return false;
+            }
+
+            string login = ReadLogin("Логін (3-20 символів, без пробілів): ");
+            string password = ReadPassword("Пароль (мін. 4 символи): ");
+            string fullName = ReadName("Прізвище та ім'я: ");
+
+            return TryRegister(login, password, fullName);
+        }
+
+        // створення нового користувача з роллю "користувач"
+        static bool TryRegister(string login, string password, string fullName)
+        {
+            if (userCount == UserCapacity)
+            {
+                Console.WriteLine("Більше користувачів додати не можна.");
+                return false;
+            }
+
+            string cleanLogin = (login ?? "").Trim();
+            if (cleanLogin.Length < 3 || cleanLogin.Length > 20 || cleanLogin.Contains(" "))
+            {
+                Console.WriteLine("Логін має бути від 3 до 20 символів без пробілів.");
+                return false;
+            }
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (string.Equals(userLogins[i], cleanLogin, StringComparison.OrdinalIgnoreCase))
+                {
+                    Console.WriteLine("Такий логін уже зайнятий.");
+                    return false;
+                }
+            }
+
+            if ((password ?? "").Length < 4)
+            {
+                Console.WriteLine("Пароль закороткий (мінімум 4 символи).");
+                return false;
+            }
+
+            string cleanName = Normalize(fullName);
+            if (!LooksLikeName(cleanName))
+            {
+                Console.WriteLine("Некоректне прізвище та ім'я.");
+                return false;
+            }
+
+            userIds[userCount] = nextUserId;
+            userLogins[userCount] = cleanLogin;
+            userHashes[userCount] = PasswordHash(password);
+            userFullNames[userCount] = cleanName;
+            userRoles[userCount] = "користувач"; // роль при реєстрації завжди звичайна
+            userActive[userCount] = true;
+
+            userCount++;
+            nextUserId++;
+
+            Console.WriteLine($"Користувача {cleanLogin} створено.");
+            return true;
+        }
+
+        // вхід із консолі
+        static int Login()
+        {
+            string login = ReadText("Логін: ");
+            string password = ReadPassword("Пароль: ");
+            return TryLogin(login, password);
+        }
+
+        // перевірка логіна й відбитка пароля
+        static int TryLogin(string login, string password)
+        {
+            int hash = PasswordHash(password ?? "");
+            string cleanLogin = (login ?? "").Trim();
+
+            for (int i = 0; i < userCount; i++)
+            {
+                if (string.Equals(userLogins[i], cleanLogin, StringComparison.OrdinalIgnoreCase)
+                    && userHashes[i] == hash
+                    && userActive[i])
+                {
+                    return i;
+                }
+            }
+
+            // одне повідомлення на обидві помилки
+            Console.WriteLine("Неправильний логін або пароль.");
+            return -1;
         }
 
         static void ShowAllMedicines()
@@ -1208,6 +1353,57 @@ namespace Pharmacy
                     return false;
                 }
                 Console.WriteLine("Помилка: введіть \"так\" або \"ні\". Спробуйте ще раз.");
+            }
+        }
+
+        // логін 3-20 символів без пробілів
+        static string ReadLogin(string prompt)
+        {
+            while (true)
+            {
+                Console.Write(prompt);
+                string text = (Console.ReadLine() ?? "").Trim();
+
+                if (text.Length < 3 || text.Length > 20 || text.Contains(" "))
+                {
+                    Console.WriteLine("Помилка: логін має містити 3–20 символів без пробілів.");
+                    continue;
+                }
+                return text;
+            }
+        }
+
+        // введення пароля із зірочками
+        static string ReadPassword(string prompt)
+        {
+            Console.Write(prompt);
+            string password = "";
+
+            while (true)
+            {
+                ConsoleKeyInfo key = Console.ReadKey(true);
+
+                if (key.Key == ConsoleKey.Enter)
+                {
+                    Console.WriteLine();
+                    return password;
+                }
+
+                if (key.Key == ConsoleKey.Backspace)
+                {
+                    if (password.Length > 0)
+                    {
+                        password = password.Substring(0, password.Length - 1);
+                        Console.Write("\b \b");
+                    }
+                    continue;
+                }
+
+                if (!char.IsControl(key.KeyChar))
+                {
+                    password += key.KeyChar;
+                    Console.Write("*");
+                }
             }
         }
     }
