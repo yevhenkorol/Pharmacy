@@ -74,8 +74,9 @@ namespace Pharmacy
                     case "7": ManageForms(); Pause(); break;
                     case "8": ShowSummary(); Pause(); break;
                     case "9": FillSampleData(); Pause(); break;
-                    case "10": ShowAbout(); Pause(); break;
+                    case "10": ChangePassword(); Pause(); break;
                     case "11": ShowCharCodesDemo(); Pause(); break;
+                    case "12": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -90,17 +91,23 @@ namespace Pharmacy
         static void ShowMenu()
         {
             Console.WriteLine("=== Аптека ===");
+            if (currentUserIndex >= 0)
+            {
+                Console.WriteLine($"Користувач: {userLogins[currentUserIndex]} ({userRoles[currentUserIndex]})");
+            }
+
             Console.WriteLine("1 — показати всі записи");
-            Console.WriteLine("2 — додати запис");
+            if (IsAdmin()) Console.WriteLine("2 — додати запис");
             Console.WriteLine("3 — знайти за умовою");
-            Console.WriteLine("4 — змінити запис");
-            Console.WriteLine("5 — видалити запис");
+            if (IsAdmin()) Console.WriteLine("4 — змінити запис");
+            if (IsAdmin()) Console.WriteLine("5 — видалити запис");
             Console.WriteLine("6 — зведена таблиця");
-            Console.WriteLine("7 — довідник форм випуску");
+            if (IsAdmin()) Console.WriteLine("7 — довідник форм випуску");
             Console.WriteLine("8 — підсумки");
-            Console.WriteLine("9 — заповнити тестовими даними");
-            Console.WriteLine("10 — довідка");
+            if (IsAdmin()) Console.WriteLine("9 — заповнити тестовими даними");
+            Console.WriteLine("10 — змінити пароль");
             Console.WriteLine("11 — дослід кодів символів");
+            Console.WriteLine("12 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -342,6 +349,67 @@ namespace Pharmacy
             return -1;
         }
 
+        // перевірка ролі адміністратора
+        static bool IsAdmin()
+        {
+            return currentUserIndex >= 0 && userRoles[currentUserIndex] == "адміністратор";
+        }
+
+        // заборона дії без прав адміністратора
+        static bool RequireAdmin()
+        {
+            if (IsAdmin())
+            {
+                return true;
+            }
+            Console.WriteLine("Доступ заборонено: потрібні права адміністратора.");
+            return false;
+        }
+
+        // зміна пароля поточного користувача
+        static void ChangePassword()
+        {
+            if (currentUserIndex < 0)
+            {
+                return;
+            }
+
+            string oldPass = ReadPassword("Поточний пароль: ");
+            string newPass = ReadPassword("Новий пароль (мін. 4 символи): ");
+            string confirm = ReadPassword("Повторіть новий пароль: ");
+            TryChangePassword(currentUserIndex, oldPass, newPass, confirm);
+        }
+
+        static bool TryChangePassword(int userIndex, string oldPassword, string newPassword, string confirmPassword)
+        {
+            if (userIndex < 0 || userIndex >= userCount)
+            {
+                return false;
+            }
+
+            if (userHashes[userIndex] != PasswordHash(oldPassword ?? ""))
+            {
+                Console.WriteLine("Неправильний поточний пароль.");
+                return false;
+            }
+
+            if ((newPassword ?? "").Length < 4)
+            {
+                Console.WriteLine("Новий пароль закороткий (мінімум 4 символи).");
+                return false;
+            }
+
+            if (newPassword != confirmPassword)
+            {
+                Console.WriteLine("Нові паролі не збігаються.");
+                return false;
+            }
+
+            userHashes[userIndex] = PasswordHash(newPassword);
+            Console.WriteLine("Пароль успішно змінено.");
+            return true;
+        }
+
         static void ShowAllMedicines()
         {
             if (count == 0)
@@ -518,6 +586,7 @@ namespace Pharmacy
         // зміна запису
         static void EditMedicine()
         {
+            if (!RequireAdmin()) return;
             if (count == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -558,6 +627,7 @@ namespace Pharmacy
         // видалення зі зсувом
         static void DeleteMedicine(ref int recordCount)
         {
+            if (!RequireAdmin()) return;
             if (recordCount == 0)
             {
                 Console.WriteLine("Сховище порожнє.");
@@ -791,6 +861,7 @@ namespace Pharmacy
 
         static void AddMedicine()
         {
+            if (!RequireAdmin()) return;
             // перевірка переповнення
             if (count == Capacity)
             {
@@ -831,6 +902,7 @@ namespace Pharmacy
 
         static void FillSampleData()
         {
+            if (!RequireAdmin()) return;
             // заповнюємо довідник, якщо порожній
             if (formRefCount == 0)
             {
@@ -882,6 +954,7 @@ namespace Pharmacy
         // підменю довідника форм
         static void ManageForms()
         {
+            if (!RequireAdmin()) return;
             Console.WriteLine("=== Довідник форм випуску ===");
             Console.WriteLine("1 — показати всі форми");
             Console.WriteLine("2 — додати форму");
