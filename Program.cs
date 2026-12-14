@@ -54,6 +54,7 @@ namespace Pharmacy
                     case "8": ShowSummary(); Pause(); break;
                     case "9": FillSampleData(); Pause(); break;
                     case "10": ShowAbout(); Pause(); break;
+                    case "11": ShowCharCodesDemo(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -78,6 +79,7 @@ namespace Pharmacy
             Console.WriteLine("8 — підсумки");
             Console.WriteLine("9 — заповнити тестовими даними");
             Console.WriteLine("10 — довідка");
+            Console.WriteLine("11 — дослід кодів символів");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -105,6 +107,50 @@ namespace Pharmacy
             Console.WriteLine("  bool   чи за рецептом");
             Console.WriteLine();
             Console.WriteLine("Підсумок: ліки, у яких термін придатності спливає за 30 днів.");
+        }
+
+        // дослід кодів Unicode та байтів UTF-8
+        static void ShowCharCodesDemo()
+        {
+            Console.Write("Введіть рядок для досліду: ");
+            string text = Console.ReadLine() ?? "";
+            if (text.Length == 0)
+            {
+                Console.WriteLine("Рядок порожній.");
+                return;
+            }
+            PrintCharCodes(text);
+        }
+
+        // таблиця кодів і байтів символів рядка
+        static void PrintCharCodes(string text)
+        {
+            Console.WriteLine($"{"Символ",-8}{"Код",10}{"Байт (UTF-8)",15}");
+            PrintLine(33);
+
+            int symbolCount = 0;
+            for (int i = 0; i < text.Length; i++)
+            {
+                int code;
+                string symbol;
+                if (char.IsHighSurrogate(text[i]) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1]))
+                {
+                    code = char.ConvertToUtf32(text[i], text[i + 1]);
+                    symbol = text.Substring(i, 2);
+                    i++;
+                }
+                else
+                {
+                    code = (int)text[i];
+                    symbol = text[i].ToString();
+                }
+
+                int bytes = Encoding.UTF8.GetByteCount(symbol);
+                Console.WriteLine($"{symbol,-8}{code,10}{bytes,15}");
+                symbolCount++;
+            }
+
+            Console.WriteLine($"\nСимволів: {symbolCount} (Length: {text.Length}), байтів у UTF-8: {Encoding.UTF8.GetByteCount(text)}.");
         }
 
         static void ShowAllMedicines()
