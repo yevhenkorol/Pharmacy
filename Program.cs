@@ -74,7 +74,7 @@ namespace Pharmacy
                     case "5": DeleteMedicine(ref count); Pause(); break;
                     case "6": ShowPivotTable(); Pause(); break;
                     case "7": SaveRecords(); Pause(); break;
-                    case "8": Console.WriteLine("Завантаження ще в розробці."); Pause(); break;
+                    case "8": LoadRecords(); Pause(); break;
                     case "9": ManageForms(); Pause(); break;
                     case "10": ShowSummary(); Pause(); break;
                     case "11": FillSampleData(); Pause(); break;
@@ -456,6 +456,70 @@ namespace Pharmacy
             {
                 Console.WriteLine($"Не вдалося зберегти записи: {e.Message}");
                 return false;
+            }
+        }
+
+        // завантаження записів із файлу через StreamReader
+        static void LoadRecords()
+        {
+            string path = PathTo("records.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл записів не знайдено, починаємо з порожнього сховища.");
+                return;
+            }
+
+            count = 0;
+            nextId = 1;
+            int skipped = 0;
+
+            try
+            {
+                using (StreamReader reader = new StreamReader(path, Encoding.UTF8))
+                {
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        if (line.Trim().Length == 0) continue;
+                        if (count == Capacity) break;
+
+                        string[] parts = line.Split(';');
+                        if (parts.Length != 8)
+                        {
+                            skipped++;
+                            continue;
+                        }
+
+                        if (!int.TryParse(parts[0], out int id)
+                            || !int.TryParse(parts[3], out int formId)
+                            || !int.TryParse(parts[4], out int quantity)
+                            || !double.TryParse(parts[5], NumberStyles.Float, CultureInfo.InvariantCulture, out double price)
+                            || !int.TryParse(parts[6], out int shelfLife)
+                            || !bool.TryParse(parts[7], out bool prescription))
+                        {
+                            skipped++;
+                            continue;
+                        }
+
+                        ids[count] = id;
+                        names[count] = parts[1];
+                        manufacturers[count] = parts[2];
+                        formIds[count] = formId;
+                        quantities[count] = quantity;
+                        prices[count] = price;
+                        shelfLifeDays[count] = shelfLife;
+                        byPrescription[count] = prescription;
+
+                        count++;
+                        if (id >= nextId) nextId = id + 1;
+                    }
+                }
+
+                Console.WriteLine($"Завантажено записів: {count}. Пропущено битих: {skipped}.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати записи: {e.Message}");
             }
         }
 
