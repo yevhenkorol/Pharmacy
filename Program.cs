@@ -45,12 +45,14 @@ namespace Pharmacy
         static int userCount = 0;       // кількість користувачів
         static int nextUserId = 1;      // наступний код користувача
         static int currentUserIndex = -1; // індекс увійшовшого користувача
+        static bool hasUnsavedChanges = false; // чи є незбережені зміни
 
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.WriteLine($"Папка даних: {AppContext.BaseDirectory}");
 
+            LoadAllData(true);
             EnsureDefaultAdmin();
             if (!AuthLoop())
             {
@@ -81,7 +83,7 @@ namespace Pharmacy
                     case "12": ChangePassword(); Pause(); break;
                     case "13": ShowCharCodesDemo(); Pause(); break;
                     case "14": ShowAbout(); Pause(); break;
-                    case "0": running = false; break;
+                    case "0": ConfirmSaveOnExit(); running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
                         Pause();
@@ -321,6 +323,7 @@ namespace Pharmacy
 
             userCount++;
             nextUserId++;
+            hasUnsavedChanges = true;
 
             Console.WriteLine($"Користувача {cleanLogin} створено.");
             return true;
@@ -412,6 +415,7 @@ namespace Pharmacy
             }
 
             userHashes[userIndex] = PasswordHash(newPassword);
+            hasUnsavedChanges = true;
             Console.WriteLine("Пароль успішно змінено.");
             return true;
         }
@@ -680,7 +684,12 @@ namespace Pharmacy
             bool okForms = SaveForms();
             bool okRecords = SaveRecords();
             bool okUsers = SaveUsers();
-            return okForms && okRecords && okUsers;
+            if (okForms && okRecords && okUsers)
+            {
+                hasUnsavedChanges = false;
+                return true;
+            }
+            return false;
         }
 
         // завантаження: спочатку довідник, потім записи і користувачі
@@ -691,6 +700,17 @@ namespace Pharmacy
             LoadRecords();
             LoadUsers();
             EnsureDefaultAdmin();
+            hasUnsavedChanges = false;
+        }
+
+        // запит на збереження при виході
+        static void ConfirmSaveOnExit()
+        {
+            if (!hasUnsavedChanges) return;
+            if (ReadBool("Є незбережені зміни. Зберегти перед виходом? (так/ні): "))
+            {
+                SaveAllData(true);
+            }
         }
 
         static void ShowAllMedicines()
@@ -903,6 +923,7 @@ namespace Pharmacy
             prices[index] = price;
             shelfLifeDays[index] = shelfLife;
             byPrescription[index] = prescription;
+            hasUnsavedChanges = true;
 
             Console.WriteLine($"Запис №{id} оновлено.");
         }
@@ -947,6 +968,7 @@ namespace Pharmacy
             }
 
             recordCount--;
+            hasUnsavedChanges = true;
             Console.WriteLine($"Запис №{id} видалено. Лишилося записів: {recordCount}.");
         }
 
@@ -1179,6 +1201,7 @@ namespace Pharmacy
 
             count++;
             nextId++;
+            hasUnsavedChanges = true;
 
             Console.WriteLine($"Додано лікарський засіб №{ids[count - 1]}.");
         }
@@ -1231,6 +1254,7 @@ namespace Pharmacy
                 added++;
             }
 
+            hasUnsavedChanges = true;
             Console.WriteLine($"Додано тестових записів: {added}.");
         }
 
@@ -1297,6 +1321,7 @@ namespace Pharmacy
 
             formRefCount++;
             nextFormRefId++;
+            hasUnsavedChanges = true;
 
             Console.WriteLine($"Додано форму №{formRefIds[formRefCount - 1]} ({name}).");
         }
@@ -1329,6 +1354,7 @@ namespace Pharmacy
             }
 
             formRefActive[index] = false;
+            hasUnsavedChanges = true;
             Console.WriteLine($"Форму №{id} ({formRefNames[index]}) вимкнено.");
         }
 
