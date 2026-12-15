@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using System.IO;
 using System.Text;
 
 namespace Pharmacy
@@ -48,6 +49,7 @@ namespace Pharmacy
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
+            Console.WriteLine($"Папка даних: {AppContext.BaseDirectory}");
 
             EnsureDefaultAdmin();
             if (!AuthLoop())
@@ -71,12 +73,14 @@ namespace Pharmacy
                     case "4": EditMedicine(); Pause(); break;
                     case "5": DeleteMedicine(ref count); Pause(); break;
                     case "6": ShowPivotTable(); Pause(); break;
-                    case "7": ManageForms(); Pause(); break;
-                    case "8": ShowSummary(); Pause(); break;
-                    case "9": FillSampleData(); Pause(); break;
-                    case "10": ChangePassword(); Pause(); break;
-                    case "11": ShowCharCodesDemo(); Pause(); break;
-                    case "12": ShowAbout(); Pause(); break;
+                    case "7": SaveRecords(); Pause(); break;
+                    case "8": Console.WriteLine("Завантаження ще в розробці."); Pause(); break;
+                    case "9": ManageForms(); Pause(); break;
+                    case "10": ShowSummary(); Pause(); break;
+                    case "11": FillSampleData(); Pause(); break;
+                    case "12": ChangePassword(); Pause(); break;
+                    case "13": ShowCharCodesDemo(); Pause(); break;
+                    case "14": ShowAbout(); Pause(); break;
                     case "0": running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -102,12 +106,14 @@ namespace Pharmacy
             if (IsAdmin()) Console.WriteLine("4 — змінити запис");
             if (IsAdmin()) Console.WriteLine("5 — видалити запис");
             Console.WriteLine("6 — зведена таблиця");
-            if (IsAdmin()) Console.WriteLine("7 — довідник форм випуску");
-            Console.WriteLine("8 — підсумки");
-            if (IsAdmin()) Console.WriteLine("9 — заповнити тестовими даними");
-            Console.WriteLine("10 — змінити пароль");
-            Console.WriteLine("11 — дослід кодів символів");
-            Console.WriteLine("12 — довідка");
+            if (IsAdmin()) Console.WriteLine("7 — зберегти у файл");
+            if (IsAdmin()) Console.WriteLine("8 — завантажити з файлу");
+            if (IsAdmin()) Console.WriteLine("9 — довідник форм випуску");
+            Console.WriteLine("10 — підсумки");
+            if (IsAdmin()) Console.WriteLine("11 — заповнити тестовими даними");
+            Console.WriteLine("12 — змінити пароль");
+            Console.WriteLine("13 — дослід кодів символів");
+            Console.WriteLine("14 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -408,6 +414,49 @@ namespace Pharmacy
             userHashes[userIndex] = PasswordHash(newPassword);
             Console.WriteLine("Пароль успішно змінено.");
             return true;
+        }
+
+        // шлях до файлу поруч із програмою
+        static string PathTo(string name)
+        {
+            return Path.Combine(AppContext.BaseDirectory, name);
+        }
+
+        // перетворення запису на рядок із роздільником ';'
+        static string RecordToLine(int i)
+        {
+            return ids[i] + ";"
+                + names[i] + ";"
+                + manufacturers[i] + ";"
+                + formIds[i] + ";"
+                + quantities[i] + ";"
+                + prices[i].ToString(CultureInfo.InvariantCulture) + ";"
+                + shelfLifeDays[i] + ";"
+                + byPrescription[i];
+        }
+
+        // збереження записів у файл
+        static bool SaveRecords()
+        {
+            string path = PathTo("records.txt");
+            string[] lines = new string[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i] = RecordToLine(i);
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено записів: {count}.");
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти записи: {e.Message}");
+                return false;
+            }
         }
 
         static void ShowAllMedicines()
