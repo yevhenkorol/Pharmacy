@@ -73,8 +73,8 @@ namespace Pharmacy
                     case "4": EditMedicine(); Pause(); break;
                     case "5": DeleteMedicine(ref count); Pause(); break;
                     case "6": ShowPivotTable(); Pause(); break;
-                    case "7": SaveRecords(); Pause(); break;
-                    case "8": LoadRecords(); Pause(); break;
+                    case "7": SaveAllData(false); Pause(); break;
+                    case "8": LoadAllData(false); Pause(); break;
                     case "9": ManageForms(); Pause(); break;
                     case "10": ShowSummary(); Pause(); break;
                     case "11": FillSampleData(); Pause(); break;
@@ -521,6 +521,176 @@ namespace Pharmacy
             {
                 Console.WriteLine($"Не вдалося прочитати записи: {e.Message}");
             }
+        }
+
+        // збереження довідника форм у файл
+        static bool SaveForms()
+        {
+            string path = PathTo("forms.txt");
+            string[] lines = new string[formRefCount];
+
+            for (int i = 0; i < formRefCount; i++)
+            {
+                lines[i] = formRefIds[i] + ";" + formRefNames[i] + ";" + formRefActive[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено форм: {formRefCount}.");
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти довідник: {e.Message}");
+                return false;
+            }
+        }
+
+        // завантаження довідника форм із файлу
+        static void LoadForms()
+        {
+            string path = PathTo("forms.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл довідника не знайдено.");
+                return;
+            }
+
+            formRefCount = 0;
+            nextFormRefId = 1;
+
+            try
+            {
+                using (StreamReader reader = new StreamReader(path, Encoding.UTF8))
+                {
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        if (line.Trim().Length == 0) continue;
+                        if (formRefCount == FormCapacity) break;
+
+                        string[] parts = line.Split(';');
+                        if (parts.Length != 3) continue;
+
+                        if (!int.TryParse(parts[0], out int id) || !bool.TryParse(parts[2], out bool active))
+                        {
+                            continue;
+                        }
+
+                        formRefIds[formRefCount] = id;
+                        formRefNames[formRefCount] = parts[1];
+                        formRefActive[formRefCount] = active;
+                        formRefCount++;
+                        if (id >= nextFormRefId) nextFormRefId = id + 1;
+                    }
+                }
+                Console.WriteLine($"Завантажено форм: {formRefCount}.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати довідник: {e.Message}");
+            }
+        }
+
+        // збереження користувачів у файл
+        static bool SaveUsers()
+        {
+            string path = PathTo("users.txt");
+            string[] lines = new string[userCount];
+
+            for (int i = 0; i < userCount; i++)
+            {
+                lines[i] = userIds[i] + ";"
+                    + userLogins[i] + ";"
+                    + userHashes[i] + ";"
+                    + userFullNames[i] + ";"
+                    + userRoles[i] + ";"
+                    + userActive[i];
+            }
+
+            try
+            {
+                File.WriteAllLines(path, lines, Encoding.UTF8);
+                Console.WriteLine($"Збережено користувачів: {userCount}.");
+                return true;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося зберегти користувачів: {e.Message}");
+                return false;
+            }
+        }
+
+        // завантаження користувачів із файлу
+        static void LoadUsers()
+        {
+            string path = PathTo("users.txt");
+            if (!File.Exists(path))
+            {
+                Console.WriteLine("Файл користувачів не знайдено.");
+                return;
+            }
+
+            userCount = 0;
+            nextUserId = 1;
+
+            try
+            {
+                using (StreamReader reader = new StreamReader(path, Encoding.UTF8))
+                {
+                    string line;
+                    while ((line = reader.ReadLine()) != null)
+                    {
+                        if (line.Trim().Length == 0) continue;
+                        if (userCount == UserCapacity) break;
+
+                        string[] parts = line.Split(';');
+                        if (parts.Length != 6) continue;
+
+                        if (!int.TryParse(parts[0], out int id)
+                            || !int.TryParse(parts[2], out int hash)
+                            || !bool.TryParse(parts[5], out bool active))
+                        {
+                            continue;
+                        }
+
+                        userIds[userCount] = id;
+                        userLogins[userCount] = parts[1];
+                        userHashes[userCount] = hash;
+                        userFullNames[userCount] = parts[3];
+                        userRoles[userCount] = parts[4];
+                        userActive[userCount] = active;
+                        userCount++;
+                        if (id >= nextUserId) nextUserId = id + 1;
+                    }
+                }
+                Console.WriteLine($"Завантажено користувачів: {userCount}.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Не вдалося прочитати користувачів: {e.Message}");
+            }
+        }
+
+        // збереження всіх трьох сутностей
+        static bool SaveAllData(bool silentAuth)
+        {
+            if (!silentAuth && !RequireAdmin()) return false;
+            bool okForms = SaveForms();
+            bool okRecords = SaveRecords();
+            bool okUsers = SaveUsers();
+            return okForms && okRecords && okUsers;
+        }
+
+        // завантаження: спочатку довідник, потім записи і користувачі
+        static void LoadAllData(bool silentAuth)
+        {
+            if (!silentAuth && !RequireAdmin()) return;
+            LoadForms();
+            LoadRecords();
+            LoadUsers();
+            EnsureDefaultAdmin();
         }
 
         static void ShowAllMedicines()
