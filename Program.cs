@@ -47,6 +47,8 @@ namespace Pharmacy
         static int currentUserIndex = -1; // індекс увійшовшого користувача
         static bool hasUnsavedChanges = false; // чи є незбережені зміни
 
+        const string CsvSeparator = ";"; // роздільник CSV для Excel
+
         static void Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
@@ -77,12 +79,13 @@ namespace Pharmacy
                     case "6": ShowPivotTable(); Pause(); break;
                     case "7": SaveAllData(false); Pause(); break;
                     case "8": LoadAllData(false); Pause(); break;
-                    case "9": ManageForms(); Pause(); break;
-                    case "10": ShowSummary(); Pause(); break;
-                    case "11": FillSampleData(); Pause(); break;
-                    case "12": ChangePassword(); Pause(); break;
-                    case "13": ShowCharCodesDemo(); Pause(); break;
-                    case "14": ShowAbout(); Pause(); break;
+                    case "9": ManageCsv(); Pause(); break;
+                    case "10": ManageForms(); Pause(); break;
+                    case "11": ShowSummary(); Pause(); break;
+                    case "12": FillSampleData(); Pause(); break;
+                    case "13": ChangePassword(); Pause(); break;
+                    case "14": ShowCharCodesDemo(); Pause(); break;
+                    case "15": ShowAbout(); Pause(); break;
                     case "0": ConfirmSaveOnExit(); running = false; break;
                     default:
                         Console.WriteLine("Немає такого пункту. Спробуйте ще раз.");
@@ -110,12 +113,13 @@ namespace Pharmacy
             Console.WriteLine("6 — зведена таблиця");
             if (IsAdmin()) Console.WriteLine("7 — зберегти у файл");
             if (IsAdmin()) Console.WriteLine("8 — завантажити з файлу");
-            if (IsAdmin()) Console.WriteLine("9 — довідник форм випуску");
-            Console.WriteLine("10 — підсумки");
-            if (IsAdmin()) Console.WriteLine("11 — заповнити тестовими даними");
-            Console.WriteLine("12 — змінити пароль");
-            Console.WriteLine("13 — дослід кодів символів");
-            Console.WriteLine("14 — довідка");
+            if (IsAdmin()) Console.WriteLine("9 — експорт / імпорт CSV");
+            if (IsAdmin()) Console.WriteLine("10 — довідник форм випуску");
+            Console.WriteLine("11 — підсумки");
+            if (IsAdmin()) Console.WriteLine("12 — заповнити тестовими даними");
+            Console.WriteLine("13 — змінити пароль");
+            Console.WriteLine("14 — дослід кодів символів");
+            Console.WriteLine("15 — довідка");
             Console.WriteLine("0 — вихід");
             Console.Write("Ваш вибір: ");
         }
@@ -711,6 +715,86 @@ namespace Pharmacy
             {
                 SaveAllData(true);
             }
+        }
+
+        // підменю експорту та імпорту CSV
+        static void ManageCsv()
+        {
+            if (!RequireAdmin()) return;
+            Console.WriteLine("=== Робота з CSV ===");
+            Console.WriteLine("1 — експорт у records.csv");
+            Console.WriteLine("2 — імпорт із CSV");
+            int action = ReadInt("Ваш вибір (1-2): ", 1, 2);
+            Console.WriteLine();
+
+            if (action == 1) ExportCsv();
+            else Console.WriteLine("Імпорт CSV ще в розробці.");
+        }
+
+        // екранування лапок, роздільника й перенесень
+        static string EscapeCsv(string value)
+        {
+            if (value == null) return "";
+
+            bool needQuotes = value.Contains(CsvSeparator)
+                || value.Contains("\"")
+                || value.Contains("\n")
+                || value.Contains("\r");
+
+            if (!needQuotes) return value;
+
+            // спочатку подвоюємо внутрішні лапки, потім огортаємо
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
+        }
+
+        // експорт записів у CSV за замовчуванням
+        static void ExportCsv()
+        {
+            ExportCsv(PathTo("records.csv"));
+        }
+
+        // експорт записів у вказаний CSV-файл
+        static bool ExportCsv(string path)
+        {
+            string[] lines = new string[count + 1];
+            lines[0] = string.Join(CsvSeparator,
+                "Код", "Назва", "Виробник", "Код форми",
+                "Кількість", "Ціна", "Термін (днів)", "За рецептом");
+
+            for (int i = 0; i < count; i++)
+            {
+                lines[i + 1] = string.Join(CsvSeparator,
+                    ids[i].ToString(),
+                    EscapeCsv(names[i]),
+                    EscapeCsv(manufacturers[i]),
+                    formIds[i].ToString(),
+                    quantities[i].ToString(),
+                    prices[i].ToString("F2", CultureInfo.InvariantCulture),
+                    shelfLifeDays[i].ToString(),
+                    byPrescription[i].ToString());
+            }
+
+            try
+            {
+                // UTF-8 із BOM для коректної кирилиці в Excel
+                File.WriteAllLines(path, lines, new UTF8Encoding(true));
+                Console.WriteLine($"Вивантажено записів: {count}");
+                Console.WriteLine($"Файл: {path}");
+                return true;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Помилка: вказану папку не знайдено.");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Помилка: немає прав доступу до файлу.");
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Помилка введення-виведення: {e.Message}. Можливо, файл відкритий в Excel.");
+            }
+            return false;
         }
 
         static void ShowAllMedicines()
