@@ -728,7 +728,7 @@ namespace Pharmacy
             Console.WriteLine();
 
             if (action == 1) ExportCsv();
-            else Console.WriteLine("Імпорт CSV ще в розробці.");
+            else ImportCsvMenu();
         }
 
         // екранування лапок, роздільника й перенесень
@@ -795,6 +795,212 @@ namespace Pharmacy
                 Console.WriteLine($"Помилка введення-виведення: {e.Message}. Можливо, файл відкритий в Excel.");
             }
             return false;
+        }
+
+        // розбір рядка CSV з урахуванням лапок (без List)
+        static string[] SplitCsvLine(string line, char sep)
+        {
+            string[] temp = new string[line.Length + 1];
+            int fieldCount = 0;
+            string current = "";
+            bool inQuotes = false;
+
+            for (int i = 0; i < line.Length; i++)
+            {
+                char c = line[i];
+                if (inQuotes)
+                {
+                    if (c == '"' && i + 1 < line.Length && line[i + 1] == '"')
+                    {
+                        current += '"';
+                        i++;
+                    }
+                    else if (c == '"')
+                    {
+                        inQuotes = false;
+                    }
+                    else
+                    {
+                        current += c;
+                    }
+                }
+                else
+                {
+                    if (c == '"')
+                    {
+                        inQuotes = true;
+                    }
+                    else if (c == sep)
+                    {
+                        temp[fieldCount++] = current.Trim();
+                        current = "";
+                    }
+                    else
+                    {
+                        current += c;
+                    }
+                }
+            }
+            temp[fieldCount++] = current.Trim();
+
+            string[] result = new string[fieldCount];
+            for (int i = 0; i < fieldCount; i++)
+            {
+                result[i] = temp[i];
+            }
+            return result;
+        }
+
+        // розбір логічного поля (так/ні або true/false)
+        static bool TryParseCsvBool(string text, out bool value)
+        {
+            string clean = (text ?? "").Trim().ToLower();
+            if (clean == "так" || clean == "true")
+            {
+                value = true;
+                return true;
+            }
+            if (clean == "ні" || clean == "false")
+            {
+                value = false;
+                return true;
+            }
+            value = false;
+            return false;
+        }
+
+        // меню імпорту CSV
+        static void ImportCsvMenu()
+        {
+            if (!RequireAdmin()) return;
+            Console.Write($"Ім'я CSV-файлу [records.csv]: ");
+            string fileName = (Console.ReadLine() ?? "").Trim();
+            if (fileName.Length == 0) fileName = "records.csv";
+
+            string path = Path.IsPathRooted(fileName) ? fileName : PathTo(fileName);
+            ImportCsv(path);
+        }
+
+        // імпорт записів із CSV зі звітом про відкинуті рядки
+        static void ImportCsv(string path)
+        {
+            string[] lines;
+            try
+            {
+                lines = File.ReadAllLines(path, Encoding.UTF8);
+            }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine("Помилка: файл не знайдено.");
+                return;
+            }
+            catch (DirectoryNotFoundException)
+            {
+                Console.WriteLine("Помилка: вказану папку не знайдено.");
+                return;
+            }
+            catch (UnauthorizedAccessException)
+            {
+                Console.WriteLine("Помилка: немає прав доступу до файлу.");
+                return;
+            }
+            catch (IOException e)
+            {
+                Console.WriteLine($"Помилка введення-виведення: {e.Message}. Можливо, файл відкритий в Excel.");
+                return;
+            }
+
+            char sep = CsvSeparator[0];
+            string[] errors = new string[lines.Length];
+            int totalRows = 0;
+            int accepted = 0;
+            int rejected = 0;
+            bool headerChecked = false;
+
+            for (int i = 0; i < lines.Length; i++)
+            {
+                if (lines[i].Trim().Length == 0) continue;
+
+                string[] parts = SplitCsvLine(lines[i], sep);
+
+                // пропуск заголовка, якщо перше поле першого рядка — не число
+                if (!headerChecked)
+                {
+                    headerChecked = true;
+                    if (parts.Length > 0 && !int.TryParse(parts[0], out _))
+                    {
+                        continue;
+                    }
+                }
+
+                totalRows++;
+
+                if (parts.Length != 8)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: полів {parts.Length} замість 8";
+                    continue;
+                }
+
+                if (!int.TryParse(parts[0], out int id))
+                {
+                    errors[rejected++] = $"рядок {i + 1}: «{parts[0]}» не є цілим числом (код)";
+                    continue;
+                }
+                string name = Normalize(parts[1]);
+                string manufacturer = Normalize(parts[2]);
+                if (name.Length == 0 || manufacturer.Length == 0)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: порожня назва або виробник";
+                    continue;
+                }
+                if (!int.TryParse(parts[3], out int formId) || formId < 1)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: «{parts[3]}» некоректний код форми";
+                    continue;
+                }
+                if (!int.TryParse(parts[4], out int quantity) || quantity < 0)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: «{parts[4]}» некоректна кількість";
+                    continue;
+                }
+                if (!double.TryParse(parts[5].Replace(',', '.'), NumberStyles.Float, CultureInfo.InvariantCulture, out double price) || price <= 0)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: «{parts[5]}» некоректна ціна";
+                    continue;
+                }
+                if (!int.TryParse(parts[6], out int shelfLife) || shelfLife < 1)
+                {
+                    errors[rejected++] = $"рядок {i + 1}: «{parts[6]}» некоректний термін придатності";
+                    continue;
+                }
+                if (!TryParseCsvBool(parts[7], out bool prescription))
+                {
+                    errors[rejected++] = $"рядок {i + 1}: «{parts[7]}» некоректне значення рецептурності";
+                    continue;
+                }
+
+                if (count == Capacity) break;
+
+                ids[count] = id;
+                names[count] = name;
+                manufacturers[count] = manufacturer;
+                formIds[count] = formId;
+                quantities[count] = quantity;
+                prices[count] = price;
+                shelfLifeDays[count] = shelfLife;
+                byPrescription[count] = prescription;
+                count++;
+                if (id >= nextId) nextId = id + 1;
+                accepted++;
+            }
+
+            Console.WriteLine($"Прочитано рядків: {totalRows}");
+            Console.WriteLine($"Прийнято: {accepted}");
+            Console.WriteLine($"Відкинуто: {rejected}");
+            for (int i = 0; i < rejected; i++)
+            {
+                Console.WriteLine($"  {errors[i]}");
+            }
         }
 
         static void ShowAllMedicines()
