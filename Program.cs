@@ -750,6 +750,7 @@ namespace Pharmacy
         // експорт записів у CSV за замовчуванням
         static void ExportCsv()
         {
+            if (!RequireAdmin()) return;
             ExportCsv(PathTo("records.csv"));
         }
 
@@ -781,6 +782,10 @@ namespace Pharmacy
                 Console.WriteLine($"Вивантажено записів: {count}");
                 Console.WriteLine($"Файл: {path}");
                 return true;
+            }
+            catch (FileNotFoundException)
+            {
+                Console.WriteLine("Помилка: файл не знайдено.");
             }
             catch (DirectoryNotFoundException)
             {
