@@ -873,16 +873,20 @@ namespace Pharmacy
         static void ImportCsvMenu()
         {
             if (!RequireAdmin()) return;
-            Console.Write($"Ім'я CSV-файлу [records.csv]: ");
+            Console.WriteLine("1 — додати до наявних записів");
+            Console.WriteLine("2 — замінити все сховище");
+            bool replaceAll = ReadInt("Режим імпорту (1-2): ", 1, 2) == 2;
+
+            Console.Write("Ім'я CSV-файлу [records.csv]: ");
             string fileName = (Console.ReadLine() ?? "").Trim();
             if (fileName.Length == 0) fileName = "records.csv";
 
             string path = Path.IsPathRooted(fileName) ? fileName : PathTo(fileName);
-            ImportCsv(path);
+            ImportCsv(path, replaceAll);
         }
 
         // імпорт записів із CSV зі звітом про відкинуті рядки
-        static void ImportCsv(string path)
+        static void ImportCsv(string path, bool replaceAll)
         {
             string[] lines;
             try
@@ -910,11 +914,20 @@ namespace Pharmacy
                 return;
             }
 
+            // очищення сховища лише після успішного читання файлу
+            if (replaceAll)
+            {
+                count = 0;
+                nextId = 1;
+                hasUnsavedChanges = true;
+            }
+
             char sep = CsvSeparator[0];
             string[] errors = new string[lines.Length];
             int totalRows = 0;
             int accepted = 0;
             int rejected = 0;
+            int overflowCount = 0;
             bool headerChecked = false;
 
             for (int i = 0; i < lines.Length; i++)
@@ -979,9 +992,15 @@ namespace Pharmacy
                     continue;
                 }
 
-                if (count == Capacity) break;
+                if (count == Capacity)
+                {
+                    overflowCount++;
+                    continue;
+                }
 
-                ids[count] = id;
+                // у режимі додавання видаємо новий унікальний код
+                int assignedId = replaceAll ? id : nextId;
+                ids[count] = assignedId;
                 names[count] = name;
                 manufacturers[count] = manufacturer;
                 formIds[count] = formId;
@@ -990,8 +1009,9 @@ namespace Pharmacy
                 shelfLifeDays[count] = shelfLife;
                 byPrescription[count] = prescription;
                 count++;
-                if (id >= nextId) nextId = id + 1;
+                if (assignedId >= nextId) nextId = assignedId + 1;
                 accepted++;
+                hasUnsavedChanges = true;
             }
 
             Console.WriteLine($"Прочитано рядків: {totalRows}");
@@ -1000,6 +1020,10 @@ namespace Pharmacy
             for (int i = 0; i < rejected; i++)
             {
                 Console.WriteLine($"  {errors[i]}");
+            }
+            if (overflowCount > 0)
+            {
+                Console.WriteLine($"Лишилося поза межами сховища: {overflowCount}.");
             }
         }
 
